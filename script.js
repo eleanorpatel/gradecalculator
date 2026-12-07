@@ -78,21 +78,29 @@ function tableEdit(overlay, classification, date, score){
     classificationList = document.querySelectorAll(".classification")
     scoreList = document.querySelectorAll(".score")
     impact.textContent = calculateImpact(score, newclassification)
+    if (Number(impact.textContent) > 0) {
+        impact.style.backgroundColor = "green"
+    } else {
+        impact.style.backgroundColor = "red"
+    }
     newRow.append(impact, deleteButton)
     grades.appendChild(newRow)
      deleteButton.addEventListener("click", deleteRow)
+     calculateTA()
     overlay.remove()
     }
 }
 function deleteRow(){
     const delrow = this.closest("tr")
     delrow.remove()
+    calculateTA()
 }
 manual.addEventListener("click", popUp)
 deletebtn.forEach(button =>{
     button.addEventListener("click", deleteRow)
 })
 
+let impacts = {"test": 0 , "quiz": 0, "homework": 0}
 function calculateImpact(y, z){
     let counter = 1
     let scorecounter = 0
@@ -116,15 +124,16 @@ function calculateImpact(y, z){
     for (const[key, value] of impactMap){
       
         if( key.textContent == z.textContent){
-              console.log(key.textContent, value.textContent, z.textContent, y.textContent)
+
+            console.log(scorecounter, value.textContent, Number(scorecounter), Number(value.textContent))
             counter += 1
-            scorecounter += value.textContent
+            scorecounter=+Number(scorecounter) + Number(value.textContent)
         }
-        console.log(counter)
     }
-    console.log(y.value)
-    let impact = (scorecounter + y.value) / counter
-    return impact
+
+    let impact = (100 - (scorecounter + Number(y.value)) / counter) - impacts[z.textContent]
+    impacts[z.textContent] = 100 - (scorecounter + Number(y.value)) / counter
+    return impact * -1
     }
 
 
@@ -133,3 +142,36 @@ function recieveFile(file){
         const tfile = file.files[0]
         const data = new FormData()
         data.append("test uploaded", tfile)
+    }
+}
+
+const average = document.getElementById("percentage")
+const weights = {"test": 0.5, "quiz": 0.2, "homework": 0.3}
+
+function calculateTA(){
+    const rows = grades.querySelectorAll("tr")
+    const totals = {"test": 0, "quiz": 0, "homework": 0}   
+    const counts = {"test": 0, "quiz": 0, "homework": 0}
+    for (const row of rows) {
+        const classification = row.querySelector(".classification")
+        const score = row.querySelector(".score")
+        if (!classification || !score){continue}
+    let type = classification.textContent
+    let value = Number(score.textContent)
+    totals[type] += value
+    counts[type] += 1
+    }
+    let average = 0
+    let activeweight = 0
+    for (const type in weights){
+        if (counts[type] > 0){
+            let categoryaverage = totals[type] / counts[type]
+            average += categoryaverage * weights[type]
+            activeweight += weights[type]
+        }
+    } 
+    if (activeweight > 0){
+        average = average/activeweight
+    }
+    percentage.textContent = average.toFixed(2) + "%"
+}
